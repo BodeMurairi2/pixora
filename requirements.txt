@@ -1,10 +1,15 @@
 fastapi[standard]==0.168.1
+uvicorn[standard]==0.58.0
 pydantic[standard]==2.14.4
 pillow==13.0.0
-opencv-python==5.1.0.95
+opencv-python-headless==5.1.0.95
 numpy==2.5.5
 pandas==3.1.2
 matplotlib==3.11.2
 sqlalchemy[asyncio]==2.1.10
 asyncpg==0.32.0
+alembic==1.20.1
+redis==8.2.1
+boto3==1.45.5
 ipykernel==7.4.0
+bcrypt==5.1.0
