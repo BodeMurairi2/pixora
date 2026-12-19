@@ -16,7 +16,7 @@ Notable changes to Pixora. The format is based on [Keep a Changelog](https://kee
   - `db`: PostgreSQL 18, with a health check and the `postgres_data` volume.
   - `redis`: Redis 8 for caching (in memory only, nothing saved to disk).
   - Only Caddy publishes ports. PostgreSQL and Redis are on an internal network that only the API can reach.
-  - Compose builds `DATABASE_URL` (`postgresql+asyncpg://`) from the `POSTGRES_*` values, and refuses to start if any of them is empty.
+  - The API container gets the `POSTGRES_*` values, and compose refuses to start if any of them is empty. The app builds the database URL itself (`DATABASE_URL` in `apps/config/settings.py`).
   - The API container gets `DOC_PATH` from `.env`, and compose refuses to start if it is empty.
 - `.dockerignore`, so `venv/`, `.env`, `.git`, the notebook and the sample data stay out of the API image.
 - React app created with Vite in `frontend/`, with a two-stage Dockerfile: Node builds the app, then nginx serves it.
@@ -48,6 +48,9 @@ Notable changes to Pixora. The format is based on [Keep a Changelog](https://kee
   - `apps/main.py` serves the OpenAPI schema at `/api/openapi.json` (was `/openapi.json`).
   - `DOC_PATH` is now under `/api`, so the docs are at `https://localhost/api/<DOC_PATH>` locally.
 - `.gitignore`: ignores `caddy-root.crt`, Caddy's local root certificate exported to trust `https://localhost` in the browser.
+
+### Removed
+- `DATABASE_URL` environment variable for the API container in `docker-compose.yml`. It was unused, because the settings build the URL from the `POSTGRES_*` values (with special characters in the password escaped). Its `user:${POSTGRES_PASSWORD}@host` pattern was also flagged by GitGuardian as a "Generic Password", a false positive since only a placeholder was committed.
 
 ### Fixed
 - `apps/models/models.py`: all pylint errors and warnings, which were false alarms (`Mapped` "unsubscriptable", `func.now` "not callable"). The generated database tables are unchanged.
