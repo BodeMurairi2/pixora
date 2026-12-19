@@ -1,7 +1,24 @@
 __pycache__/
 .env
+# other env files (.env.local, .env.production...) stay private, the example is committed
+.env.*
+!.env.example
 venv/
 *.pyc
 .venv/
 .env/
 .db
+
+# Jupyter, tools and logs
+.ipynb_checkpoints/
+.pytest_cache/
+.mypy_cache/
+*.log
+.DS_Store
+
+# Caddy's local root certificate, exported to trust https://localhost in the browser
+caddy-root.crt
+
+# Local scripts
+push.sh
+apps/models/try.py
