@@ -1,0 +1,16 @@
+# DOMAIN comes from .env.
+# "localhost" makes Caddy issue a local certificate; a real domain
+# (e.g. gallery.bodemurairi.me) gets a Let's Encrypt certificate automatically.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# API requests keep their /api prefix when passed to FastAPI
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+
+	# Everything else is the React frontend
+	handle {
+		reverse_proxy frontend:80
+	}
+}
