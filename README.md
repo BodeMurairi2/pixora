@@ -35,6 +35,9 @@ Planned features, grouped by stage. Progress is tracked in [docs/implementation.
 | [Pydantic](https://docs.pydantic.dev/) | Request and response schemas |
 | [SQLAlchemy](https://www.sqlalchemy.org/) (async) + [asyncpg](https://github.com/MagicStack/asyncpg) | Database access (ORM) |
 | [PostgreSQL](https://www.postgresql.org/) | Stores image metadata and version history |
+| [Cloudflare R2](https://developers.cloudflare.com/r2/) | Stores the image files (originals and edited versions) |
+| [boto3](https://boto3.amazonaws.com/v1/documentation/api/latest/index.html) | Uploads, downloads and deletes files in R2 through its S3-compatible API |
+| [bcrypt](https://github.com/pyca/bcrypt) | Hashing user passwords |
 
 ### Image processing
 | Tool | Role |
@@ -50,21 +53,25 @@ Planned features, grouped by stage. Progress is tracked in [docs/implementation.
 | [Matplotlib](https://matplotlib.org/) | Showing original and processed images side by side |
 | [pandas](https://pandas.pydata.org/) | Comparing results, e.g. file size and quality across compression settings |
 
-### Frontend (planned)
+### Frontend
 | Tool | Role |
 |---|---|
 | [React](https://react.dev/) | Gallery, upload and editing interface |
+| [Vite](https://vite.dev/) | Development server and production build |
 
-### Infrastructure (planned)
+### Infrastructure
 | Tool | Role |
 |---|---|
-| Docker / Docker Compose | Running the API and PostgreSQL together |
+| [Docker](https://www.docker.com/) / Docker Compose | Running all the services together |
+| [Caddy](https://caddyserver.com/) | Reverse proxy and HTTPS: `/api/*` goes to FastAPI, everything else to the frontend |
+| [nginx](https://nginx.org/) | Serving the built React app |
+| [Redis](https://redis.io/) | Caching |
 
 ## Project structure
 
 ```
 pixora/
-├── api/                 # FastAPI backend (scaffold)
+├── apps/                # FastAPI backend (scaffold)
 │   ├── main.py          # App entry point
 │   ├── routers/         # API endpoints
 │   ├── services/        # Image-processing and business logic

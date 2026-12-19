@@ -5,8 +5,8 @@ Pixora is built in stages rather than all at once. Each stage adds one group of 
 Each new operation follows the same path:
 
 1. **Prototype** the function in [notebook/processing.ipynb](../notebook/processing.ipynb) and compare the original and processed images.
-2. **Move** it into `api/services/` once it behaves correctly.
-3. **Expose** it through an endpoint in `api/routers/`, with Pydantic schemas in `api/schemas/`.
+2. **Move** it into `apps/services/` once it behaves correctly.
+3. **Expose** it through an endpoint in `apps/routers/`, with Pydantic schemas in `apps/schemas/`.
 4. **Connect** it to the React frontend.
 
 Legend: `[x]` done · `[~]` prototyped in the notebook · `[ ]` not started
@@ -19,10 +19,14 @@ Legend: `[x]` done · `[~]` prototyped in the notebook · `[ ]` not started
 - [x] `requirements.txt` with pinned versions
 - [x] Sample images in `data/samples/`
 - [x] Prototyping notebook
-- [ ] `.env.example` with the database URL and storage path
-- [ ] `DOCKERFILE` for the API
-- [ ] `docker-compose.yml` with the API and PostgreSQL
-- [ ] React app scaffold
+- [x] `.env.example` with the database, Redis, domain and Cloudflare R2 settings
+- [x] `DOCKERFILE` for the API (written; first image build not yet confirmed)
+- [x] `docker-compose.yml` with Caddy, nginx (frontend), the API, PostgreSQL and Redis
+- [x] Caddy reverse proxy with HTTPS (`docker/caddy/Caddyfile`), on `localhost` until the domain is set up
+- [x] nginx config for the React single-page app (`docker/nginx/nginx.conf`)
+- [x] React app scaffold with Vite (`frontend/`) and its Dockerfile
+- [ ] First full `docker compose up` (needs `POSTGRES_PASSWORD` in `.env` and a FastAPI app in `apps/main.py`)
+- [ ] Switch `DOMAIN` to `gallery.bodemurairi.me` once DNS points at the server
 
 ---
 
@@ -33,9 +37,13 @@ Legend: `[x]` done · `[~]` prototyped in the notebook · `[ ]` not started
 - [ ] Upload images with FastAPI (`UploadFile`)
 - [~] Read images with Pillow (`open_image`)
 - [~] Extract dimensions, format and file size (`get_metadata`)
-- [ ] Store files locally under a configurable storage folder
+- [ ] Store files in Cloudflare R2 with boto3 (settings in `apps/config/settings.py`)
+- [x] SQLAlchemy models for users, pictures and transformations (`apps/models/models.py`)
+- [ ] Async database engine and session (`apps/db/database.py`)
 - [ ] Save metadata in PostgreSQL with SQLAlchemy
+- [ ] User accounts: each user only sees their own pictures
 - [ ] Endpoints to list images, get one image and serve its file
+- [ ] Deleting a user or picture also removes its files from R2
 - [ ] React gallery page and upload form
 
 **Notes**
@@ -58,7 +66,7 @@ Legend: `[x]` done · `[~]` prototyped in the notebook · `[ ]` not started
 - [~] Brightness (`color_change`: brighten or darken)
 - [ ] Contrast
 - [ ] Saturation
-- [ ] Move the functions into `api/services/` and add endpoints
+- [ ] Move the functions into `apps/services/` and add endpoints
 - [ ] Editing controls in the frontend
 
 **Learn:** Pillow image objects, pixel access, image filters and the transformation APIs.
@@ -114,14 +122,16 @@ Legend: `[x]` done · `[~]` prototyped in the notebook · `[ ]` not started
 
 ---
 
-## Draft data model
+## Data model
 
-To be refined during Stage 1 and Stage 5.
+Defined in [apps/models/models.py](../apps/models/models.py). Every table also has `id` (UUID), `created_at` and `updated_at`.
 
 | Table | Main columns |
 |---|---|
-| `images` | id, original filename, stored path, format, width, height, file size, created at |
-| `image_versions` | id, image id, parent version id, stored path, format, width, height, file size, created at |
-| `transformations` | id, version id, operation name, parameters (JSON), applied at |
+| `users` | fullname, email address (unique), phone number, role (default `user`), password hash |
+| `pictures` | user id, filename, file path, file size in bytes, format, width, height, metadata (JSON) |
+| `image_transformations` | picture id, parent transformation id, service, parameters (JSON), file path, file size in bytes, format, width, height, metadata (JSON) |
 
-The first version of each image is the original upload. Every edit creates a new version that points to its parent version.
+- A user has many pictures, and a picture has many transformations.
+- A transformation with no parent was applied to the original picture. A transformation with a parent was applied to that earlier edit, so edits form a chain (e.g. rotate, then crop). Undo in Stage 5 walks back along this chain.
+- Deleting a user deletes their pictures, and deleting a picture deletes its transformations (`ON DELETE CASCADE`). This only removes database rows; the image files must be deleted from Cloudflare R2 separately.
